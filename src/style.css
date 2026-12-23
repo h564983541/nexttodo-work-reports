@@ -1,0 +1,15 @@
+#app { margin: var(--nt-space); display: flex; flex-direction: column; gap: var(--nt-space); }
+#kinds { width: 100%; }
+.bar { display: flex; align-items: center; justify-content: center; gap: 2px; padding-top: 8px; }
+.label { font-size: 1.2em; font-weight: 700; min-width: 9em; text-align: center; }
+.chips { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px 2px; }
+.actions { display: flex; padding: 12px; }
+.actions nt-button { flex: 1; }
+#result { padding: 6px 14px; user-select: text; line-height: 1.7; }
+.rowActions { display: flex; justify-content: flex-end; gap: 4px; padding: 0 8px 10px; }
+.memory { padding: 6px 14px; color: var(--nt-text-variant); line-height: 1.7; }
+.memory ul { margin: 0; padding-left: 1.2em; }
+.editor { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.7; padding: 10px; }
+.hint { padding: 6px 14px 0; color: var(--nt-text-variant); font-size: .9em; line-height: 1.6; }
+#pasteFinal { width: calc(100% - 20px); margin: 10px; box-sizing: border-box; resize: vertical; line-height: 1.7; padding: 10px; }
+.count { color: var(--nt-text-variant); font-size: .85em; margin-right: auto; align-self: center; padding-left: 6px; }

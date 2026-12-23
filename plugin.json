@@ -1,0 +1,42 @@
+{
+  "name": {
+    "zh": "工作总结",
+    "en": "Work reports"
+  },
+  "description": {
+    "zh": "AI 总结周报月报季报半年报年报，从你的定稿中学习",
+    "en": "AI work reports that learn from your edited finals"
+  },
+  "author": {
+    "name": "hu"
+  },
+  "version": "1.3.1",
+  "api": "1.2",
+  "categories": [
+    "tool",
+    "stats"
+  ],
+  "icon": "icon.svg",
+  "screens": [
+    "phone",
+    "computer"
+  ],
+  "permissions": [
+    "read",
+    "ai"
+  ],
+  "pages": [
+    {
+      "id": "reports",
+      "title": {
+        "zh": "工作总结",
+        "en": "Work reports"
+      },
+      "icon": "icon.svg",
+      "file": "index.html"
+    }
+  ],
+  "screenshots": [
+    "screenshots/1.png"
+  ]
+}
