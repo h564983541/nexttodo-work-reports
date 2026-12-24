@@ -90,6 +90,7 @@ for (const k of KINDS) {
 seg.addEventListener("change", () => {
   kind = (seg as unknown as { value: string }).value as Kind;
   offset = 0;
+  preferDraftKey = "";
   void draw();
 });
 
@@ -173,6 +174,7 @@ async function promptOf(c: Awaited<ReturnType<typeof collect>>, k: Kind): Promis
     "语气正式、简洁，适合体制内工作汇报；没有依据的内容不要编造，数字以记录为准。",
     "",
   ];
+  lines.push(await memoryBlock(k, c.r.start));
   if (c.diary.length) {
     lines.push("## 工作日记");
     for (const d of c.diary) lines.push(`### ${d.date}\n${d.text}`);
@@ -181,13 +183,13 @@ async function promptOf(c: Awaited<ReturnType<typeof collect>>, k: Kind): Promis
   if (c.done.length) lines.push("## 本期完成的待办", ...c.done.map((x) => `- ${x}`), "");
   if (c.pending.length) lines.push("## 尚未完成的待办", ...c.pending.slice(0, 100).map((x) => `- ${x.title}${x.due ? `（截止 ${x.due.date}）` : ""}`), "");
   if (c.inbox.length) lines.push("## 收集箱（未归档事项）", ...c.inbox.slice(0, 100).map((x) => `- ${x.title}`), "");
-  lines.push(await memoryBlock(k, c.r.start));
   return lines.join("\n").slice(0, 180000);
 }
 
 const resultEl = app.querySelector("#result")!;
 let currentText = "";
 let drawToken = 0;
+let preferDraftKey = ""; // 刚重新生成的那一期先显示新稿，定稿仍保留在存储里
 
 async function draw() {
   const token = ++drawToken;
@@ -196,7 +198,7 @@ async function draw() {
   app.querySelector("#label")!.textContent = r.label;
   const saved = (await nt.storage.get(`report:${k}:${r.start}`)) as { text?: string; final?: string } | undefined;
   if (token !== drawToken) return;
-  currentText = saved?.final ?? saved?.text ?? "";
+  currentText = (preferDraftKey === `${k}:${r.start}` ? saved?.text : saved?.final) ?? saved?.text ?? saved?.final ?? "";
   resultEl.innerHTML = "";
   if (currentText) {
     const md = document.createElement("nt-markdown");
@@ -239,9 +241,13 @@ genBtn.addEventListener("click", async () => {
       messages: [{ role: "user", content: await promptOf(c, k) }],
     });
     currentText = answer.text.trim();
-    await nt.storage.set(`report:${k}:${c.r.start}`, { text: currentText, draft: currentText, at: Date.now() });
+    const prev = (await nt.storage.get(`report:${k}:${c.r.start}`)) as { final?: string } | undefined;
+    await nt.storage.set(`report:${k}:${c.r.start}`, { text: currentText, draft: currentText, ...(prev?.final ? { final: prev.final } : {}), at: Date.now() });
+    preferDraftKey = `${k}:${c.r.start}`;
     await draw();
-    await nt.ui.toast(t("已生成并保存", "Generated and saved"));
+    await nt.ui.toast(prev?.final
+      ? t("已生成新稿，这一期的定稿保留未动", "New draft saved; the final for this period is kept")
+      : t("已生成并保存", "Generated and saved"));
   } catch (e) {
     const code = (e as { code?: string }).code;
     await nt.ui.toast(code === "forbidden"
@@ -269,8 +275,8 @@ exportBtn.addEventListener("click", async () => {
   await nt.files.save(new Blob([currentText], { type: "text/markdown" }), `${r.label}${KINDS.find((k) => k.id === kind)!.zh}.md`);
 });
 
-app.querySelector("#prev")!.addEventListener("click", () => { offset--; void draw(); });
-app.querySelector("#next")!.addEventListener("click", () => { if (offset < 0) { offset++; void draw(); } });
+app.querySelector("#prev")!.addEventListener("click", () => { offset--; preferDraftKey = ""; void draw(); });
+app.querySelector("#next")!.addEventListener("click", () => { if (offset < 0) { offset++; preferDraftKey = ""; void draw(); } });
 
 
 async function drawMemory() {
@@ -351,9 +357,12 @@ learnBtn.addEventListener("click", async () => {
   if (!final) { await nt.ui.toast(t("先把定稿粘进来", "Paste the final first")); return; }
   if (final.length > 5000) { await nt.ui.toast(t("超过 5000 字了，删减后再粘", "Over 5000 characters")); return; }
   const k = kind, r = range(k, offset);
-  const saved = (await nt.storage.get(`report:${k}:${r.start}`)) as { text?: string; draft?: string } | undefined;
+  const saved = (await nt.storage.get(`report:${k}:${r.start}`)) as { text?: string; draft?: string; final?: string } | undefined;
+  if (saved?.final && saved.final !== final
+    && !(await nt.ui.confirm(t(`「${r.label}」这一期已有定稿，覆盖它？`, `A final already exists for ${r.label}. Overwrite it?`)))) return;
   const draft = saved?.draft ?? saved?.text ?? "";
   await nt.storage.set(`report:${k}:${r.start}`, { text: draft, draft, final, at: Date.now() });
+  preferDraftKey = "";
   currentText = final;
   pasteArea.value = "";
   drawCount();
